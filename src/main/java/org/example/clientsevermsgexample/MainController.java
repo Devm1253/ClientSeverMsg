@@ -4,10 +4,8 @@ package org.example.clientsevermsgexample;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.scene.Group;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
@@ -19,6 +17,8 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URL;
 import java.net.UnknownHostException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.ResourceBundle;
 
 import static java.lang.Thread.sleep;
@@ -26,6 +26,12 @@ import static java.lang.Thread.sleep;
 public class MainController implements Initializable {
     @FXML
     private ComboBox dropdownPort;
+
+    @FXML
+    private Button user1_client;
+
+    @FXML
+    private Button user2_server;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -38,6 +44,8 @@ public class MainController implements Initializable {
                 "119",     // nntp (news)
                 "161"      // snmp);
         );
+        user1_client.setOnAction(event -> openChat(false));
+        user2_server.setOnAction(event -> openChat(true));
     }
 
     @FXML
@@ -64,6 +72,28 @@ public class MainController implements Initializable {
 
     Label lb122, lb12;
     TextField msgText;
+
+    private final Map<Boolean, Stage> chatWindows = new HashMap<>();
+
+    private void openChat(boolean server) {
+        Stage existing = chatWindows.get(server);
+        if (existing != null) {
+            existing.toFront();
+            return;
+        }
+
+        ChatView chat = new ChatView();
+        Stage stage = new Stage();
+        stage.setTitle(server ? "User 2 (Server)" : "User 1 (Client)");
+        stage.setScene(chat.createScene());
+        stage.setOnHidden(event -> {
+            chat.close();
+            chatWindows.remove(server);
+        });
+        chatWindows.put(server, stage);
+        stage.show();
+        chat.start(server);
+    }
 
     @FXML
     void checkConnection(ActionEvent event) {
